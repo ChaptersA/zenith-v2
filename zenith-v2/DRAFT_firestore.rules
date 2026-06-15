@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    
+    function isValidProject(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'status', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.ownerId == request.auth.uid
+        && data.status in ['active', 'on_hold', 'completed', 'cancelled']
+        && (data.get('budget', 0) is number)
+        && data.createdAt == (resource == null ? request.time : existing().createdAt)
+        && data.updatedAt == request.time;
+    }
+
+    function isProjectOwner(projectId) {
+      return isSignedIn() && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Collection Routes ---
+
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isVerified() 
+        && isValidId(projectId) 
+        && isValidProject(incoming());
+        
+      allow update: if isVerified() 
+        && existing().ownerId == request.auth.uid 
+        && isValidProject(incoming())
+        && incoming().ownerId == existing().ownerId; // Immutable owner
+
+      allow delete: if isVerified() && existing().ownerId == request.auth.uid;
+
+      // GENERIC SUBCOLLECTION HANDLER
+      // We use a wildcard and check the parent project's ownership.
+      // This covers: tasks, risks, stakeholders, resources, changes, issues, qualityMetrics, communication, procurement
+      match /{subcollection}/{docId} {
+        // Pillar 8 Security: For 'list', we rely on the client querying by project, 
+        // but we must check the parent project's ACL.
+        // NOTE: In strict Pillar 8, we'd avoid get() in list, but here it's necessary 
+        // as children don't have ownerId.
+        allow read: if isProjectOwner(projectId);
+        allow write: if isProjectOwner(projectId);
+        
+        // For 'create', we should also validate the ID
+        allow create: if isProjectOwner(projectId) && isValidId(docId);
+      }
+    }
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Government Project",
+      "description": "High-stakes project tracking entity",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "on_hold", "completed", "cancelled"] },
+        "lifecyclePhase": { "type": "string", "enum": ["initiation", "planning", "execution", "closure"] },
+        "budget": { "type": "number" },
+        "currency": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerId", "status", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Work Package Task",
+      "description": "WBS atom Task",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "review", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "assigneeId": { "type": "string" },
+        "progress": { "type": "number" },
+        "parentId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" }
+      }
+    },
+    "Risk": {
+      "title": "Project Risk",
+      "description": "Uncertainty management item",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "impact": { "type": "integer" },
+        "probability": { "type": "integer" },
+        "mitigationPlan": { "type": "string" },
+        "status": { "type": "string", "enum": ["identified", "mitigated", "occurred", "closed"] }
+      }
+    },
+    "Stakeholder": {
+       "title": "Project Stakeholder",
+       "type": "object",
+       "properties": {
+         "name": { "type": "string" },
+         "role": { "type": "string" },
+         "influence": { "type": "string", "enum": ["low", "medium", "high"] },
+         "interest": { "type": "string", "enum": ["low", "medium", "high"] }
+       }
+    },
+    "Resource": {
+       "title": "Project Resource",
+       "type": "object",
+       "properties": {
+         "name": { "type": "string" },
+         "type": { "type": "string", "enum": ["human", "material", "equipment"] },
+         "costRate": { "type": "number" }
+       }
+    },
+    "ChangeRequest": {
+       "title": "Change Request",
+       "type": "object",
+       "properties": {
+         "title": { "type": "string" },
+         "description": { "type": "string" },
+         "status": { "type": "string", "enum": ["draft", "submitted", "approved", "rejected"] }
+       }
+    },
+    "ProjectIssue": {
+       "title": "Project Issue",
+       "type": "object",
+       "properties": {
+         "title": { "type": "string" },
+         "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+         "status": { "type": "string", "enum": ["open", "investigating", "resolved", "closed"] }
+       }
+    },
+    "QualityMetric": {
+       "title": "Quality KPI",
+       "type": "object",
+       "properties": {
+         "name": { "type": "string" },
+         "target": { "type": "number" },
+         "actual": { "type": "number" },
+         "status": { "type": "string", "enum": ["on_track", "at_risk", "warning", "failing"] }
+       }
+    },
+    "CommunicationChannel": {
+       "title": "Communication Channel",
+       "type": "object",
+       "properties": {
+         "method": { "type": "string" },
+         "stakeholderGroup": { "type": "string" },
+         "frequency": { "type": "string" }
+       }
+    },
+    "ProcurementItem": {
+       "title": "Procurement Item",
+       "type": "object",
+       "properties": {
+         "item": { "type": "string" },
+         "vendor": { "type": "string" },
+         "status": { "type": "string", "enum": ["identified", "rfp_sent", "negotiating", "contracted", "ordered", "shipped", "delivered", "pending"] }
+       }
+    },
+    "Lesson": {
+      "title": "Lesson Learned",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "impact": { "type": "string", "enum": ["positive", "negative"] }
+      }
+    },
+    "Benefit": {
+      "title": "Benefit Tracker",
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "targetValue": { "type": "number" },
+        "actualValue": { "type": "number" },
+        "kpi": { "type": "string" }
+      }
+    },
+    "GovernanceRecord": {
+      "title": "Governance Log",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["meeting", "decision"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "approver": { "type": "string" }
+      }
+    },
+    "PhaseGate": {
+      "title": "Phase Gate",
+      "type": "object",
+      "properties": {
+        "phaseName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "approvedBy": { "type": "string" }
+      }
+    },
+    "FinancialSnapshot": {
+      "title": "Financial Snapshot",
+      "type": "object",
+      "properties": {
+        "plannedValue": { "type": "number" },
+        "actualCost": { "type": "number" },
+        "earnedValue": { "type": "number" },
+        "date": { "type": "string", "format": "date" }
+      }
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Root project documents"
+    },
+    "/projects/{projectId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "WBS tasks"
+    },
+    "/projects/{projectId}/risks/{riskId}": {
+      "schema": "Risk",
+      "description": "Risk register"
+    },
+    "/projects/{projectId}/stakeholders/{stakeholderId}": {
+      "schema": "Stakeholder",
+      "description": "Stakeholder matrix"
+    },
+    "/projects/{projectId}/resources/{resourceId}": {
+      "schema": "Resource",
+      "description": "Resource allocation"
+    },
+    "/projects/{projectId}/changeRequests/{changeId}": {
+      "schema": "ChangeRequest",
+      "description": "Change control log"
+    },
+    "/projects/{projectId}/issues/{issueId}": {
+      "schema": "ProjectIssue",
+      "description": "Issue tracker"
+    },
+    "/projects/{projectId}/qualityMetrics/{metricId}": {
+      "schema": "QualityMetric",
+      "description": "Quality KPIs"
+    },
+    "/projects/{projectId}/communication/{commId}": {
+      "schema": "CommunicationChannel",
+      "description": "Communication management plan"
+    },
+    "/projects/{projectId}/procurement/{procId}": {
+      "schema": "ProcurementItem",
+      "description": "Procurement tracking"
+    },
+    "/projects/{projectId}/lessons/{lessonId}": {
+      "schema": "Lesson",
+      "description": "Lessons learned repository"
+    },
+    "/projects/{projectId}/benefits/{benefitId}": {
+      "schema": "Benefit",
+      "description": "Benefits realization tracking"
+    },
+    "/projects/{projectId}/governance/{recordId}": {
+      "schema": "GovernanceRecord",
+      "description": "Governance meeting and decision logs"
+    },
+    "/projects/{projectId}/gates/{gateId}": {
+      "schema": "PhaseGate",
+      "description": "Lifecycle phase gate sign-offs"
+    },
+    "/projects/{projectId}/financials/{snapId}": {
+      "schema": "FinancialSnapshot",
+      "description": "Financial snapshots for EVM/S-Curve"
+    }
+  }
+}

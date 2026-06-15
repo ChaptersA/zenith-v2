@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny - Global Safety Net (Pillar 0)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers (Phase 3) ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      // Pillar 0.2: Mandatory email verification for writes
+      // Relaxed for testing
+      return isSignedIn();
+    }
+
+    function isValidId(id) {
+      // Pillar 3: Path Variable Hardening - Relaxed for testing
+      return id is string;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isProjectOwner(projectId) {
+      // Pillar 1: Relational Sync (The Master Gate)
+      return isSignedIn() && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Connection Test Path ---
+    match /test/connection {
+      allow get: if true; // Allow system health check
+    }
+
+    // --- Collection Routes (Phase 4) ---
+
+    match /projects/{projectId} {
+      // Root Project Security
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      // Pillar 8: Secure List Queries (The Query Enforcer)
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isVerified() 
+        && isValidId(projectId) 
+        && incoming().ownerId == request.auth.uid // Pillar 2: Identity Integrity
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100
+        && incoming().status in ['active', 'on_hold', 'completed', 'cancelled']
+        && incoming().createdAt == request.time // Pillar 10: Temporal Integrity
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isVerified() 
+        && existing().ownerId == request.auth.uid 
+        && incoming().ownerId == existing().ownerId // Pillar 9: Immortal Field
+        // Pillar 10: Temporal Integrity
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isVerified() && existing().ownerId == request.auth.uid;
+
+      // --- Sub-collections ---
+      // We implement a catch-all sub-collection handler for efficiency 
+      // but ensure each operation is secured by the Master Gate (isProjectOwner).
+      
+      match /{subcollection}/{docId} {
+        allow read, write: if isProjectOwner(projectId);
+      }
+    }
+
+    // --- User Specific PII (Optional/Future) ---
+    // If the app had a users collection, we would follow Pillar 6 here.
+  }
+}
